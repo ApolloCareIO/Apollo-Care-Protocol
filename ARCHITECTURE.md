@@ -1,0 +1,498 @@
+# Apollo Care Protocol - System Architecture
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [System Design Principles](#system-design-principles)
+3. [Smart Contract Architecture](#smart-contract-architecture)
+4. [Data Flow](#data-flow)
+5. [Token Economics](#token-economics)
+6. [Actuarial Model](#actuarial-model)
+7. [AI/ML Integration](#aiml-integration)
+8. [Security Architecture](#security-architecture)
+9. [Deployment Architecture](#deployment-architecture)
+
+---
+
+## Overview
+
+Apollo Care Protocol is a decentralized health coverage platform built on Solana that combines blockchain transparency with traditional actuarial rigor. The protocol operates as a Wyoming DAO LLC, providing a legal framework for community governance while maintaining decentralized operations.
+
+### High-Level Architecture
+
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│                        APOLLO CARE PROTOCOL                               │
+├───────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  ┌────────────────────────────────────────────────────────────────────┐   │
+│  │                         FRONTEND LAYER                             │   │
+│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐            │   │
+│  │  │  Web App │  │Mobile App│  │ Dashboard│  │Admin Tool│            │   │
+│  │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘            │   │
+│  └───────┼─────────────┼─────────────┼─────────────┼──────────────────┘   │
+│          │             │             │             │                      │
+│  ┌───────▼─────────────▼─────────────▼─────────────▼──────────────────┐   │
+│  │                         SDK LAYER                                  │   │
+│  │  ┌──────────────────────────────────────────────────────────────┐  │   │
+│  │  │  @apollocare/sdk - TypeScript Client, Types, Utilities       │  │   │
+│  │  └──────────────────────────────────────────────────────────────┘  │   │
+│  └────────────────────────────────┬───────────────────────────────────┘   │
+│                                   │                                       │
+│  ┌────────────────────────────────▼───────────────────────────────────┐   │
+│  │                      SOLANA BLOCKCHAIN                             │   │
+│  │  ┌──────────────────────────────────────────────────────────────┐  │   │
+│  │  │                   ANCHOR PROGRAMS                            │  │   │
+│  │  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐             │  │   │
+│  │  │  │  Core   │ │Governance│ │ Staking │ │Reserves │            │  │   │
+│  │  │  └────┬────┘ └────┬────┘ └────┬────┘ └────┬────┘             │  │   │
+│  │  │       │           │           │           │                  │  │   │
+│  │  │  ┌────▼────┐ ┌────▼─────┐ ┌────▼────┐ ┌────▼────┐            │  │   │
+│  │  │  │  Risk   │ │Membership│ │ Claims  │ │Reinsure │            │  │   │
+│  │  │  │ Engine  │ │          │ │         │ │  ance   │            │  │   │
+│  │  │  └─────────┘ └──────────┘ └─────────┘ └─────────┘            │  │   │
+│  │  └──────────────────────────────────────────────────────────────┘  │   │
+│  └────────────────────────────────────────────────────────────────────┘   │
+│                                                                           │
+│  ┌────────────────────────────────────────────────────────────────────┐   │
+│  │                      OFF-CHAIN SERVICES                            │   │
+│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐            │   │
+│  │  │AI/ML Svc │  │  Indexer │  │Price Feed│  │  HIPAA   │            │   │
+│  │  │(Claims)  │  │ (Events) │  │ (Oracle) │  │ Storage  │            │   │
+│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘            │   │
+│  └────────────────────────────────────────────────────────────────────┘   │
+│                                                                           │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## System Design Principles
+
+### 1. Solvency by Design
+
+The protocol ensures solvency through multiple mechanisms:
+
+- **Capital Adequacy Ratio (CAR)**: Continuous monitoring with zone-based enrollment gating
+- **Three-Tier Reserves**: Liquidity buffer, operating reserve, contingent capital
+- **Reinsurance**: Specific and aggregate stop-loss coverage
+- **ShockFactor**: Dynamic premium adjustments based on pool health
+
+### 2. Transparency First
+
+- All financial transactions recorded on-chain
+- Real-time reserve visibility via public dashboards
+- On-chain governance for all material decisions
+- Published actuarial reports and model parameters
+
+### 3. AI-Optimized Operations
+
+- Claims triage with ML-driven routing
+- Fraud detection using anomaly detection models
+- Dynamic pricing informed by predictive analytics
+- Automated IBNR estimation
+
+### 4. Regulatory Compliance
+
+- Wyoming DAO LLC legal structure
+- ACA-compliant age rating (3:1 max ratio)
+- HIPAA-compliant data handling
+- CMS-aligned actuarial factors
+
+---
+
+## Smart Contract Architecture
+
+### Program Overview
+
+| Program | Lines | Purpose |
+|---------|-------|---------|
+| `apollo_core` | 1,647 | Shared constants, Token-2022 config, APH token utilities |
+| `apollo_governance` | 1,453 | DAO structure, committees, multi-sig, proposals |
+| `apollo_staking` | 2,352 | Three-tier APH staking, rewards, slashing |
+| `apollo_reserves` | 4,009 | USDC reserve management, IBNR, phase transitions |
+| `apollo_risk_engine` | 1,747 | Actuarial pricing, CAR calculations, zone management |
+| `apollo_membership` | 1,604 | Member enrollment, contributions, lifecycle |
+| `apollo_claims` | 4,207 | Claims processing, AI oracle, fast-lane |
+| `apollo_reinsurance` | 3,525 | Stop-loss treaties, recovery tracking |
+
+### Account Structure
+
+```
+                          ┌─────────────────────┐
+                          │   PROTOCOL STATE    │
+                          │  (Global Singleton) │
+                          └──────────┬──────────┘
+                                     │
+        ┌────────────────────────────┼────────────────────────────┐
+        │                            │                            │
+        ▼                            ▼                            ▼
+┌───────────────┐          ┌───────────────┐          ┌───────────────┐
+│ ReserveState  │          │ RiskEngine    │          │ Governance    │
+│ - tier0_bal   │          │ - current_car │          │ - multisig    │
+│ - tier1_bal   │          │ - shock_factor│          │ - committees  │
+│ - tier2_bal   │          │ - zone        │          │ - proposals   │
+│ - ibnr        │          │ - enrollment  │          │ - voting      │
+└───────────────┘          └───────────────┘          └───────────────┘
+        │                            │                            │
+        │                            ▼                            │
+        │                  ┌───────────────┐                      │
+        │                  │   MEMBERS     │                      │
+        │                  │  (Per-Wallet) │                      │
+        │                  └───────┬───────┘                      │
+        │                          │                              │
+        │         ┌────────────────┼────────────────┐             │
+        │         │                │                │             │
+        │         ▼                ▼                ▼             │
+        │  ┌───────────┐   ┌───────────┐   ┌───────────┐          │
+        │  │  Member   │   │  Stakes   │   │  Claims   │          │
+        │  │ - status  │   │ - amount  │   │ - status  │          │
+        │  │ - tier    │   │ - tier    │   │ - amount  │          │
+        │  │ - contrib │   │ - rewards │   │ - votes   │          │
+        │  └───────────┘   └───────────┘   └───────────┘          │
+        │                                                         │
+        └──────────────────────────┬──────────────────────────────┘
+                                   │
+                                   ▼
+                          ┌───────────────┐
+                          │  REINSURANCE  │
+                          │ - specific    │
+                          │ - aggregate   │
+                          │ - recoveries  │
+                          └───────────────┘
+```
+
+### Program Interactions
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        INSTRUCTION FLOW                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│  ENROLLMENT:                                                            │
+│  User → Membership.enroll() → RiskEngine.check_capacity()               │
+│       → Reserves.accept_contribution() → Member PDA created             │
+│                                                                         │
+│  CONTRIBUTION:                                                          │
+│  User → Membership.pay_contribution() → Reserves.route_funds()          │
+│       → Tier0/Tier1 allocation based on fill levels                     │
+│                                                                         │
+│  CLAIM SUBMISSION:                                                      │
+│  User → Claims.submit() → AI Oracle evaluation → Route to tier          │
+│       → FastLane/AIReview/Committee → Reserves.pay_claim()              │
+│                                                                         │
+│  STAKING:                                                               │
+│  User → Staking.stake() → Lock APH → Update voting power                │
+│       → Eligible for rewards and potential slashing                     │
+│                                                                         │
+│  CAR RECALCULATION:                                                     │
+│  Cron/Keeper → RiskEngine.recalculate_car()                             │
+│             → Update zone → Adjust enrollment caps → Emit event         │
+│                                                                         │
+│  GOVERNANCE:                                                            │
+│  User → Governance.create_proposal() → Voting period                    │
+│       → Governance.vote() → Quorum check → Execute if passed            │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Data Flow
+
+### Premium Collection Flow
+
+```
+Member Contribution (USDC)
+         │
+         ▼
+┌─────────────────────┐
+│  90% → Claims Pool  │ ← Target MLR
+└──────────┬──────────┘
+           │
+           ├──────────────────────────────────────┐
+           │                                      │
+           ▼                                      ▼
+┌─────────────────────┐              ┌─────────────────────┐
+│  Tier-0 Liquidity   │              │  10% → Loading      │
+│  (0-30 days)        │              │  - 8% Admin         │
+└──────────┬──────────┘              │  - 2% Reserve       │
+           │                         └─────────────────────┘
+           ▼
+┌─────────────────────┐
+│  Tier-1 Operating   │
+│  (30-60 days + IBNR)│
+└──────────┬──────────┘
+           │
+           ▼
+┌─────────────────────┐
+│  Tier-2 Contingent  │
+│  (6+ months)        │
+└─────────────────────┘
+```
+
+### Claims Payment Waterfall
+
+```
+Approved Claim
+      │
+      ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Step 1: Check Tier-0 Liquidity Buffer                       │
+│ ┌─────────────────────────────────────────────────────────┐ │
+│ │ If Tier-0 >= Claim Amount → PAY FROM TIER-0             │ │
+│ │ Else → Use available Tier-0, proceed to Step 2          │ │
+│ └─────────────────────────────────────────────────────────┘ │
+└─────────────────────────┬───────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Step 2: Draw from Tier-1 Operating Reserve                  │
+│ ┌─────────────────────────────────────────────────────────┐ │
+│ │ Transfer from Tier-1 to cover shortfall                 │ │
+│ │ Refill Tier-0 from Tier-1 if below target               │ │
+│ └─────────────────────────────────────────────────────────┘ │
+└─────────────────────────┬───────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Step 3: Access Tier-2 Contingent Capital                    │
+│ ┌─────────────────────────────────────────────────────────┐ │
+│ │ Requires governance approval for large draws            │ │
+│ │ Includes DAO Treasury stablecoins                       │ │
+│ └─────────────────────────────────────────────────────────┘ │
+└─────────────────────────┬───────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Step 4: Staked APH Liquidation (LAST RESORT)                │
+│ ┌─────────────────────────────────────────────────────────┐ │
+│ │ Max 5% of staked APH per event                          │ │
+│ │ TWAP liquidation over 24-72 hours                       │ │
+│ │ 15% slippage circuit breaker                            │ │
+│ └─────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Token Economics
+
+### APH Token Allocation
+
+```
+Total Supply: 1,000,000,000 APH
+
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│  ████████████████████████████████████████████████  47%      │
+│  Community & Ecosystem (470M)                               │
+│                                                             │
+│  ████████████████████████  22%                              │
+│  Core Team (220M) -                                         │
+│                                                             │
+│  ████████████  10%                                          │
+│  Seed Investors (100M) -                                    │
+│                                                             │
+│  ████████████  10%                                          │
+│  Insurance Reserve (100M) -                                 │
+│                                                             │
+│  ███████  6%                                                │
+│  Liquidity (60M) - DEX pools                                │
+│                                                             │
+│  █████  5%                                                  │
+│  Operations (50M) -                                         │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Token Utility
+
+| Function | Mechanism |
+|----------|-----------|
+| **Governance** | 1 APH = 1 vote (time-weighted bonuses for stakers) |
+| **Staking** | Backstop insurance pool, earn yield from premiums |
+| **Rewards** | Referrals, wellness programs, liquidity provision |
+| **Value Accrual** | Surplus → buyback & burn or member rebates |
+
+### Staking Tiers
+
+| Tier | APY | Max Loss | Lock |
+|------|-----|----------|------|
+| 🛡️ Conservative | 3-5% | 2% | 30 days |
+| ⚖️ Standard | 6-8% | 5% | 90 days |
+| 🔥 Aggressive | 10-15% | 10% | 180 days |
+
+---
+
+## Actuarial Model
+
+### Premium Calculation (R-MCA)
+
+```
+Monthly Contribution = Base Rate
+                     × Age Factor        (CMS 3:1 ratio)
+                     × Tobacco Factor    (max 1.5x)
+                     × Child Factor      (0.4x per child, max 3)
+                     × Coverage Tier     (Bronze/Silver/Gold/Platinum)
+                     × ShockFactor       (1.0x - 2.0x based on CAR)
+```
+
+### Capital Adequacy Ratio (CAR)
+
+```
+        USDC Reserves + Eligible Staked APH Value
+CAR = ─────────────────────────────────────────────
+              Expected Annual Claims
+
+Zone Thresholds:
+┌───────────┬───────────┬───────────────────────────┐
+│    Zone   │    CAR    │       Enrollment Cap      │
+├───────────┼───────────┼───────────────────────────┤
+│ 🟢 Green   │  ≥150%   │ Unlimited                 │
+│ 🟡 Yellow  │ 125-150% │ 500/month                 │
+│ 🟠 Orange  │ 100-125% │ 100/month + underwriting  │
+│ 🔴 Red     │  <100%   │ FROZEN                    │
+└───────────┴───────────┴───────────────────────────┘
+```
+
+### IBNR Estimation
+
+```
+IBNR = Average Daily Claims × Reporting Lag Days × Development Factor
+
+Default Parameters:
+- Reporting Lag: 21 days
+- Development Factor: 1.15 (15% margin for claim development)
+```
+
+---
+
+## AI/ML Integration
+
+See [AI_OPTIMIZED_ARCHITECTURE.md](docs/AI_OPTIMIZED_ARCHITECTURE.md) for detailed AI documentation.
+
+### Claims Processing Tiers
+
+```
+┌────────────────────────────────────────────────────────────┐
+│                    CLAIM ROUTING                           │
+├────────────────────────────────────────────────────────────┤
+│                                                            │
+│  Claim Submitted                                           │
+│       │                                                    │
+│       ▼                                                    │
+│  ┌─────────────────────────────────────┐                   │
+│  │        AI TRIAGE MODEL              │                   │
+│  │  (XGBoost + Fraud Detection)        │                   │
+│  └──────────────┬──────────────────────┘                   │
+│                 │                                          │
+│     ┌───────────┼───────────┬───────────────┐              │
+│     │           │           │               │              │
+│     ▼           ▼           ▼               ▼              │
+│  ┌──────┐   ┌──────┐   ┌──────────┐   ┌───────────┐        │
+│  │Fast  │   │ AI   │   │Committee │   │  Fraud    │        │
+│  │Lane  │   │Review│   │ Review   │   │  Alert    │        │
+│  │<$500 │   │$500- │   │  >$5k    │   │Investigate│        │
+│  │ 95%+ │   │$5k   │   │          │   │           │        │
+│  └──────┘   └──────┘   └──────────┘   └───────────┘        │
+│                                                            │
+└────────────────────────────────────────────────────────────┘
+```
+
+### Model Registry
+
+All AI models are registered on-chain with:
+- Version tracking
+- Performance metrics (accuracy, precision, recall)
+- Training data hashes
+- DAO approval status
+
+---
+
+## Security Architecture
+
+### On-Chain Security
+
+| Control | Implementation |
+|---------|---------------|
+| Reentrancy Protection | Checks-effects-interactions pattern |
+| Access Control | PDA-based authority validation |
+| Emergency Pause | Multi-sig controlled pause flag |
+| Upgrade Authority | DAO-controlled with timelock |
+| Slippage Protection | 15% circuit breaker on liquidations |
+
+### Multi-Signature Requirements
+
+| Operation | Threshold |
+|-----------|-----------|
+| Emergency Pause | 3 of 5 |
+| Treasury Spend | 4 of 7 |
+| Parameter Change | DAO vote |
+| Protocol Upgrade | DAO vote + 48hr timelock |
+
+### Off-Chain Security
+
+- HIPAA-compliant PHI storage (encrypted, off-chain)
+- Rate limiting on oracle submissions
+- Adversarial robustness testing for ML models
+- Regular security audits
+
+---
+
+## Deployment Architecture
+
+### Network Configuration
+
+| Network | Purpose | RPC |
+|---------|---------|-----|
+| Mainnet | Production | `api.mainnet-beta.solana.com` |
+| Devnet | Testing | `api.devnet.solana.com` |
+| Localnet | Development | `localhost:8899` |
+
+### CI/CD Pipeline
+
+```
+┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
+│   Commit    │───▶│   Build &   │───▶│   Test      │───▶│   Deploy    │
+│   Push      │    │   Lint      │    │   Suite     │    │   (Devnet)  │
+└─────────────┘    └─────────────┘    └─────────────┘    └──────┬──────┘
+                                                                │
+                                                                ▼
+                                                         ┌─────────────┐
+                                                         │   Security  │
+                                                         │   Audit     │
+                                                         └──────┬──────┘
+                                                                │
+                                                                ▼
+                                                         ┌─────────────┐
+                                                         │   Deploy    │
+                                                         │  (Mainnet)  │
+                                                         └─────────────┘
+```
+
+### Infrastructure Components
+
+| Component | Technology |
+|-----------|------------|
+| Blockchain | Solana |
+| Smart Contracts | Anchor Framework |
+| Frontend | React + TypeScript |
+| SDK | TypeScript |
+| Indexer | Custom + TheGraph |
+| AI/ML | Python + XGBoost/PyTorch |
+| Storage | IPFS (public), Encrypted S3 (PHI) |
+
+---
+
+## References
+
+1. Morrisey, M.A. (2020). *Health Insurance*, Third Edition. Health Administration Press.
+2. Apollo Care Tokenomics Technical Paper
+3. Apollo Care Protocol Actuarial Specification
+4. Solana Program Library Documentation
+5. Anchor Framework Documentation
+
+---
+
+*Last Updated: January 2026*

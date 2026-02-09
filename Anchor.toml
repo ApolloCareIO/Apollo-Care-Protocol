@@ -1,0 +1,66 @@
+# Anchor.toml - Apollo Care Protocol Configuration
+
+# Anchor CLI version - must match workspace dependencies
+# Using 0.29.0 for compatibility with solana-program 1.18
+[toolchain]
+anchor_version = "0.32.1"
+
+[features]
+seeds = false
+skip-lint = false
+
+[programs.localnet]
+apollo_core = "DHGQUHAXRvEiHA4J3JhxKdSLkqvyKPyZYaciLfMA5yok"
+apollo_membership = "CHJ4Bdc9wqKy6pjSiC3URjs53iDQpn58MPeAgLQVqRW1"
+apollo_reserves = "4kZvvmDi1d9xKFzB7i7qK2psgFnbpmNfNTPJEnyAsUhh"
+apollo_risk_engine = "FdTXXgEMT1k5YghXxpe1etxDEBorJ7z1soPmkRQAW8mB"
+apollo_claims = "J65pg6g7caJvSvfGBsuwzzYiyxR1EJePP1NGuaPqRK6C"
+apollo_governance = "HynmZCjBZ5eHXL48Z7db6CwiCjh6KMXnCHXrsP11Vzdd"
+apollo_staking = "AiJ1Gs6uGeoH5RXYUAZLZGyCotDFTRFUB3krQzrp3r5C"
+apollo_reinsurance = "7b2bnKcX2jBZ5VoV9HE7i1HWsFLTUbsLDNLuSjLBsnpo"
+
+[programs.devnet]
+apollo_core = "DHGQUHAXRvEiHA4J3JhxKdSLkqvyKPyZYaciLfMA5yok"
+apollo_membership = "CHJ4Bdc9wqKy6pjSiC3URjs53iDQpn58MPeAgLQVqRW1"
+apollo_reserves = "4kZvvmDi1d9xKFzB7i7qK2psgFnbpmNfNTPJEnyAsUhh"
+apollo_risk_engine = "FdTXXgEMT1k5YghXxpe1etxDEBorJ7z1soPmkRQAW8mB"
+apollo_claims = "J65pg6g7caJvSvfGBsuwzzYiyxR1EJePP1NGuaPqRK6C"
+apollo_governance = "HynmZCjBZ5eHXL48Z7db6CwiCjh6KMXnCHXrsP11Vzdd"
+apollo_staking = "AiJ1Gs6uGeoH5RXYUAZLZGyCotDFTRFUB3krQzrp3r5C"
+apollo_reinsurance = "7b2bnKcX2jBZ5VoV9HE7i1HWsFLTUbsLDNLuSjLBsnpo"
+
+[programs.mainnet]
+apollo_core = "DHGQUHAXRvEiHA4J3JhxKdSLkqvyKPyZYaciLfMA5yok"
+apollo_membership = "CHJ4Bdc9wqKy6pjSiC3URjs53iDQpn58MPeAgLQVqRW1"
+apollo_reserves = "4kZvvmDi1d9xKFzB7i7qK2psgFnbpmNfNTPJEnyAsUhh"
+apollo_risk_engine = "FdTXXgEMT1k5YghXxpe1etxDEBorJ7z1soPmkRQAW8mB"
+apollo_claims = "J65pg6g7caJvSvfGBsuwzzYiyxR1EJePP1NGuaPqRK6C"
+apollo_governance = "HynmZCjBZ5eHXL48Z7db6CwiCjh6KMXnCHXrsP11Vzdd"
+apollo_staking = "AiJ1Gs6uGeoH5RXYUAZLZGyCotDFTRFUB3krQzrp3r5C"
+apollo_reinsurance = "7b2bnKcX2jBZ5VoV9HE7i1HWsFLTUbsLDNLuSjLBsnpo"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
+
+[workspace]
+members = [
+    "programs/apollo_core",
+    "programs/apollo_membership",
+    "programs/apollo_reserves", 
+    "programs/apollo_risk_engine",
+    "programs/apollo_claims",
+    "programs/apollo_governance",
+    "programs/apollo_staking",
+    "programs/apollo_reinsurance"
+]
+
+[test]
+startup_wait = 10000
+shutdown_wait = 2000
